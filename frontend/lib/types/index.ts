@@ -34,9 +34,9 @@ export interface Task {
   priority: TaskPriority;
   dueDate: string | null;
   createdBy: number;
-  assignedTo: number | null;
+  assigneeIds: number[];
   creator?: UserRef | null;
-  assignee?: UserRef | null;
+  assignees?: UserRef[];
   createdAt: string;
   updatedAt: string;
 }
@@ -77,7 +77,7 @@ export interface TaskListData {
 export interface TaskFilters {
   status?: TaskStatus;
   priority?: TaskPriority;
-  assignedTo?: number;
+  assigneeId?: number;
   search?: string;
   page?: number;
   limit?: number;
@@ -89,7 +89,7 @@ export interface CreateTaskInput {
   status?: TaskStatus;
   priority?: TaskPriority;
   dueDate?: string | null;
-  assignedTo?: number | null;
+  assigneeIds?: number[];
 }
 
 export type UpdateTaskInput = Partial<CreateTaskInput>;

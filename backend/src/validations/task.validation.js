@@ -33,10 +33,8 @@ const createTaskSchema = z.object({
   status: z.enum(TASK_STATUS_VALUES).optional(),
   priority: z.enum(TASK_PRIORITY_VALUES).optional(),
   dueDate: dueDateSchema,
-  assignedTo: z
-    .coerce.number({ invalid_type_error: 'assignedTo must be a user id' })
-    .int()
-    .positive()
+  assigneeIds: z
+    .array(z.coerce.number().int().positive())
     .nullable()
     .optional(),
 });
@@ -58,7 +56,7 @@ const updateStatusSchema = z.object({
 const taskQuerySchema = z.object({
   status: z.enum(TASK_STATUS_VALUES).optional(),
   priority: z.enum(TASK_PRIORITY_VALUES).optional(),
-  assignedTo: z.coerce.number().int().positive().optional(),
+  assigneeId: z.coerce.number().int().positive().optional(),
   search: z.string().trim().max(180).optional(),
   page: z.coerce.number().int().positive().optional().default(1),
   limit: z.coerce.number().int().positive().max(100).optional().default(20),

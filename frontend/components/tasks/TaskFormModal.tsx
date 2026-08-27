@@ -48,7 +48,7 @@ const EMPTY = {
   status: 'pending',
   priority: 'medium',
   dueDate: '',
-  assignedTo: '',
+  assigneeIds: [] as string[],
 };
 
 export function TaskFormModal({
@@ -64,6 +64,7 @@ export function TaskFormModal({
   const [values, setValues] = useState<typeof EMPTY>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // Re-seed the form whenever the modal opens or the target task changes.
   useEffect(() => {
@@ -77,7 +78,7 @@ export function TaskFormModal({
             status: task.status,
             priority: task.priority,
             dueDate: task.dueDate ?? '',
-            assignedTo: task.assignedTo ? String(task.assignedTo) : '',
+            assigneeIds: task.assignees ? task.assignees.map((a) => String(a.id)) : [],
           }
         : EMPTY
     );
@@ -109,7 +110,7 @@ export function TaskFormModal({
       status: parsed.data.status,
       priority: parsed.data.priority,
       dueDate: parsed.data.dueDate || null,
-      assignedTo: parsed.data.assignedTo ? Number(parsed.data.assignedTo) : null,
+      assigneeIds: parsed.data.assigneeIds?.map(Number) || [],
     };
 
     setSubmitting(true);
@@ -132,10 +133,20 @@ export function TaskFormModal({
     }
   };
 
-  const assigneeOptions = [
-    { label: 'Unassigned', value: '' },
-    ...members.map((m) => ({ label: m.name, value: String(m.id) })),
-  ];
+  const toggleAssignee = (id: string) => {
+    setValues((prev) => {
+      const current = prev.assigneeIds;
+      const next = current.includes(id)
+        ? current.filter((x) => x !== id)
+        : [...current, id];
+      return { ...prev, assigneeIds: next };
+    });
+    setErrors((prev) => {
+      if (!prev.assigneeIds) return prev;
+      const { assigneeIds: _removed, ...rest } = prev;
+      return rest;
+    });
+  };
 
   return (
     <Modal
@@ -201,13 +212,59 @@ export function TaskFormModal({
             onChange={(e) => setField('dueDate', e.target.value)}
             error={errors.dueDate}
           />
-          <Select
-            label="Assign to"
-            options={assigneeOptions}
-            value={values.assignedTo}
-            onChange={(e) => setField('assignedTo', e.target.value)}
-            error={errors.assignedTo}
-          />
+          <div className="flex flex-col space-y-1.5">
+            <label className="text-sm font-medium text-slate-700">Assign to</label>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className={`flex h-10 w-full items-center justify-between rounded-lg border bg-white pl-3 pr-3 text-sm shadow-sm transition-colors hover:border-slate-300 focus:border-brand-500 ${
+                  errors.assigneeIds ? 'border-red-300' : 'border-slate-200'
+                }`}
+              >
+                <span className="truncate text-slate-700">
+                  {values.assigneeIds.length === 0
+                    ? 'Unassigned'
+                    : `${values.assigneeIds.length} member${values.assigneeIds.length > 1 ? 's' : ''} selected`}
+                </span>
+                <svg className="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {isDropdownOpen && (
+                <>
+                  <div 
+                    className="fixed inset-0 z-10" 
+                    onClick={() => setIsDropdownOpen(false)} 
+                  />
+                  <div className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm">
+                    {members.length === 0 ? (
+                      <div className="px-3 py-2 text-sm text-slate-500">No members available</div>
+                    ) : (
+                      members.map((m) => (
+                        <label
+                          key={m.id}
+                          className="relative flex cursor-pointer items-center py-2 pl-3 pr-9 hover:bg-slate-50"
+                        >
+                          <input
+                            type="checkbox"
+                            className="mr-3 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                            checked={values.assigneeIds.includes(String(m.id))}
+                            onChange={() => toggleAssignee(String(m.id))}
+                          />
+                          <span className="block truncate text-slate-700">{m.name}</span>
+                        </label>
+                      ))
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+            {errors.assigneeIds && (
+              <span className="text-xs text-red-600">{errors.assigneeIds}</span>
+            )}
+          </div>
         </div>
       </form>
     </Modal>

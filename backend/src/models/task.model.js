@@ -21,7 +21,12 @@ module.exports = (sequelize) => {
      */
     static associate(models) {
       Task.belongsTo(models.User, { as: 'creator', foreignKey: 'created_by' });
-      Task.belongsTo(models.User, { as: 'assignee', foreignKey: 'assigned_to' });
+      Task.belongsToMany(models.User, {
+        through: 'task_assignees',
+        as: 'assignees',
+        foreignKey: 'task_id',
+        otherKey: 'user_id',
+      });
     }
   }
 
@@ -61,11 +66,7 @@ module.exports = (sequelize) => {
         allowNull: false,
         field: 'created_by',
       },
-      assignedTo: {
-        type: DataTypes.INTEGER.UNSIGNED,
-        allowNull: true,
-        field: 'assigned_to',
-      },
+
     },
     {
       sequelize,

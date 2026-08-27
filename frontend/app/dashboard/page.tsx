@@ -29,6 +29,7 @@ import { StatCard } from '@/components/tasks/StatCard';
 import { TaskFilters } from '@/components/tasks/TaskFilters';
 import { TaskTable } from '@/components/tasks/TaskTable';
 import { TaskFormModal } from '@/components/tasks/TaskFormModal';
+import { TaskViewModal } from '@/components/tasks/TaskViewModal';
 import { DeleteTaskDialog } from '@/components/tasks/DeleteTaskDialog';
 import { Pagination } from '@/components/tasks/Pagination';
 
@@ -59,7 +60,9 @@ export default function DashboardPage() {
 
   // --- Modal state ---------------------------------------------------------
   const [formOpen, setFormOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [viewingTask, setViewingTask] = useState<Task | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
   const openCreate = () => {
@@ -69,6 +72,10 @@ export default function DashboardPage() {
   const openEdit = (task: Task) => {
     setEditingTask(task);
     setFormOpen(true);
+  };
+  const openView = (task: Task) => {
+    setViewingTask(task);
+    setViewOpen(true);
   };
 
   // --- Derived summary stats (from the current result set) ----------------
@@ -195,9 +202,13 @@ export default function DashboardPage() {
           <TaskTable
             tasks={tasks}
             isAdmin={isAdmin}
-            onUpdated={upsert}
+            onUpdated={(task) => {
+              upsert(task);
+              if (viewingTask?.id === task.id) setViewingTask(task);
+            }}
             onEdit={openEdit}
             onDelete={setDeletingTask}
+            onView={openView}
           />
         )}
 
@@ -212,7 +223,16 @@ export default function DashboardPage() {
         )}
       </section>
 
-      {/* Modals (admin) */}
+      {/* Modals */}
+      <TaskViewModal
+        open={viewOpen}
+        onClose={() => setViewOpen(false)}
+        task={viewingTask}
+        onUpdated={(task) => {
+          upsert(task);
+          setViewingTask(task);
+        }}
+      />
       {isAdmin && (
         <>
           <TaskFormModal

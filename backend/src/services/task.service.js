@@ -21,8 +21,10 @@ const taskService = {
    * @returns {Promise<object>} the created task with relations.
    */
   async createTask(actor, input) {
-    if (input.assignedTo != null) {
-      await taskService.assertAssigneeIsMember(input.assignedTo);
+    if (input.assigneeIds && input.assigneeIds.length > 0) {
+      await Promise.all(
+        input.assigneeIds.map((id) => taskService.assertAssigneeIsMember(id))
+      );
     }
 
     const task = await taskRepository.create({
@@ -92,8 +94,10 @@ const taskService = {
       throw ApiError.notFound('Task not found');
     }
 
-    if (input.assignedTo != null) {
-      await taskService.assertAssigneeIsMember(input.assignedTo);
+    if (input.assigneeIds && input.assigneeIds.length > 0) {
+      await Promise.all(
+        input.assigneeIds.map((id) => taskService.assertAssigneeIsMember(id))
+      );
     }
 
     const updated = await taskRepository.update(task, input);
@@ -117,7 +121,8 @@ const taskService = {
     }
 
     const isOwnerMember =
-      actor.role === ROLES.MEMBER && task.assignedTo === actor.id;
+      actor.role === ROLES.MEMBER &&
+      task.assignees.some((a) => a.id === actor.id);
     const isAdmin = actor.role === ROLES.ADMIN;
 
     if (!isAdmin && !isOwnerMember) {
@@ -153,7 +158,7 @@ const taskService = {
    */
   assertCanView(actor, task) {
     if (actor.role === ROLES.ADMIN) return;
-    if (task.assignedTo !== actor.id) {
+    if (!task.assignees.some((a) => a.id === actor.id)) {
       throw ApiError.forbidden('You do not have access to this task');
     }
   },

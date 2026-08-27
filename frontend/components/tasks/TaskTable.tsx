@@ -20,6 +20,7 @@ interface TaskTableProps {
   onUpdated: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
+  onView: (task: Task) => void;
 }
 
 export function TaskTable({
@@ -28,6 +29,7 @@ export function TaskTable({
   onUpdated,
   onEdit,
   onDelete,
+  onView,
 }: TaskTableProps) {
   return (
     <div>
@@ -44,7 +46,8 @@ export function TaskTable({
         {tasks.map((task) => (
           <li
             key={task.id}
-            className="group grid grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-slate-50/60 lg:grid-cols-12 lg:items-center lg:gap-4"
+            className="group grid grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-slate-50/60 lg:grid-cols-12 lg:items-center lg:gap-4 cursor-pointer"
+            onClick={() => onView(task)}
           >
             {/* Title + description */}
             <div className="lg:col-span-5">
@@ -65,7 +68,7 @@ export function TaskTable({
                   <div className="flex shrink-0 items-center gap-1 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100">
                     <button
                       type="button"
-                      onClick={() => onEdit(task)}
+                      onClick={(e) => { e.stopPropagation(); onEdit(task); }}
                       aria-label={`Edit ${task.title}`}
                       className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700"
                     >
@@ -73,7 +76,7 @@ export function TaskTable({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDelete(task)}
+                      onClick={(e) => { e.stopPropagation(); onDelete(task); }}
                       aria-label={`Delete ${task.title}`}
                       className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
                     >
@@ -84,17 +87,30 @@ export function TaskTable({
               </div>
             </div>
 
-            {/* Assignee */}
+            {/* Assignees */}
             <div className="flex items-center gap-2 lg:col-span-2">
-              {task.assignee ? (
-                <>
-                  <Avatar name={task.assignee.name} size="sm" />
-                  <span className="truncate text-sm text-slate-600">
-                    {task.assignee.name}
-                  </span>
-                </>
+              {task.assignees && task.assignees.length > 0 ? (
+                <div className="flex items-center min-w-0">
+                  <div className="flex -space-x-2 mr-2 shrink-0">
+                    {task.assignees.slice(0, 3).map((a) => (
+                      <div key={a.id} className="relative z-0 hover:z-10 rounded-full ring-2 ring-white" title={a.name}>
+                        <Avatar name={a.name} size="sm" />
+                      </div>
+                    ))}
+                  </div>
+                  {task.assignees.length === 1 && (
+                    <span className="truncate text-sm text-slate-600">
+                      {task.assignees[0].name}
+                    </span>
+                  )}
+                  {task.assignees.length > 1 && (
+                    <span className="truncate text-sm text-slate-600">
+                      {task.assignees.length} members
+                    </span>
+                  )}
+                </div>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-sm text-slate-400">
+                <span className="inline-flex items-center gap-1.5 text-sm text-slate-400 shrink-0">
                   <UserCircle2 className="h-4 w-4" />
                   Unassigned
                 </span>
@@ -113,7 +129,7 @@ export function TaskTable({
             </div>
 
             {/* Status control */}
-            <div className="lg:col-span-2 lg:text-right">
+            <div className="lg:col-span-2 lg:text-right" onClick={(e) => e.stopPropagation()}>
               <StatusSelect task={task} onUpdated={onUpdated} />
             </div>
           </li>

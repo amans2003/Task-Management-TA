@@ -13,7 +13,7 @@ import { getToken, clearToken } from '@/lib/auth/token';
 import type { ApiErrorBody } from '@/lib/types';
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 /** A typed error carrying the HTTP status and any field-level details. */
 export class ApiError extends Error {

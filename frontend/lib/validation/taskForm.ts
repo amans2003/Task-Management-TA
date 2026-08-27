@@ -14,8 +14,8 @@ export const taskFormSchema = z.object({
   status: z.enum(['pending', 'in_progress', 'completed']),
   priority: z.enum(['low', 'medium', 'high']),
   dueDate: z.string().optional(),
-  // Empty string = unassigned; otherwise a positive user id.
-  assignedTo: z.string().optional(),
+  // Array of user ids as strings
+  assigneeIds: z.array(z.string()).optional(),
 });
 
 export type TaskFormValues = z.infer<typeof taskFormSchema>;

@@ -2,17 +2,6 @@
 
 const bcrypt = require('bcryptjs');
 
-/**
- * Seed: demo users + sample tasks for testing the app end-to-end.
- *
- * Credentials (see README):
- *   Admin  / Team Lead   -> admin@techalphenic.com   / Admin123
- *   Member / Team Member -> sarah@techalphenic.com   / Member123
- *   Member / Team Member -> james@techalphenic.com   / Member123
- *
- * We hash passwords here (rather than relying on model hooks) because the
- * sequelize-cli bulkInsert bypasses model instances.
- */
 module.exports = {
   async up(queryInterface) {
     const now = new Date();
@@ -45,7 +34,6 @@ module.exports = {
       },
     ]);
 
-    // Look up the ids we just created so the tasks reference real users.
     const [users] = await queryInterface.sequelize.query(
       "SELECT id, email FROM users WHERE email IN ('admin@techalphenic.com','sarah@techalphenic.com','james@techalphenic.com')"
     );
@@ -62,7 +50,6 @@ module.exports = {
         priority: 'high',
         due_date: '2026-08-01',
         created_by: adminId,
-        assigned_to: sarahId,
         created_at: now,
         updated_at: now,
       },
@@ -73,7 +60,6 @@ module.exports = {
         priority: 'medium',
         due_date: '2026-08-10',
         created_by: adminId,
-        assigned_to: jamesId,
         created_at: now,
         updated_at: now,
       },
@@ -84,7 +70,6 @@ module.exports = {
         priority: 'low',
         due_date: '2026-07-15',
         created_by: adminId,
-        assigned_to: sarahId,
         created_at: now,
         updated_at: now,
       },
@@ -95,14 +80,24 @@ module.exports = {
         priority: 'high',
         due_date: '2026-08-05',
         created_by: adminId,
-        assigned_to: jamesId,
         created_at: now,
         updated_at: now,
       },
     ]);
+
+    const [tasks] = await queryInterface.sequelize.query("SELECT id, title FROM tasks");
+    const idByTitle = tasks.reduce((acc, t) => ({ ...acc, [t.title]: t.id }), {});
+
+    await queryInterface.bulkInsert('task_assignees', [
+      { task_id: idByTitle['Design the onboarding flow'], user_id: sarahId, created_at: now, updated_at: now },
+      { task_id: idByTitle['Set up CI/CD pipeline'], user_id: jamesId, created_at: now, updated_at: now },
+      { task_id: idByTitle['Write API documentation'], user_id: sarahId, created_at: now, updated_at: now },
+      { task_id: idByTitle['Refactor authentication module'], user_id: jamesId, created_at: now, updated_at: now },
+    ]);
   },
 
   async down(queryInterface) {
+    await queryInterface.bulkDelete('task_assignees', null, {});
     await queryInterface.bulkDelete('tasks', null, {});
     await queryInterface.bulkDelete('users', null, {});
   },

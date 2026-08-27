@@ -26,7 +26,12 @@ module.exports = (sequelize) => {
       // Tasks this user (an admin) has authored.
       User.hasMany(models.Task, { as: 'createdTasks', foreignKey: 'created_by' });
       // Tasks assigned to this user (a member).
-      User.hasMany(models.Task, { as: 'assignedTasks', foreignKey: 'assigned_to' });
+      User.belongsToMany(models.Task, {
+        through: 'task_assignees',
+        as: 'assignedTasks',
+        foreignKey: 'user_id',
+        otherKey: 'task_id',
+      });
     }
 
     /**
